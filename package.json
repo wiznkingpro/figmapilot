@@ -10,9 +10,10 @@
   "scripts": {
     "start": "node bridge/server.js",
     "mcp": "node bridge/mcp-server.js",
+    "build:ui": "node scripts/build-ui.mjs",
     "status": "node bin/figmapilot.js status",
     "pair": "node bin/figmapilot.js pair",
-    "test": "node tests/bridge.test.js && node tests/mcp.test.js && node tests/plugin-syntax.test.js && node tests/plugin-runtime.test.js"
+    "test": "npm run build:ui && node tests/bridge.test.js && node tests/mcp.test.js && node tests/plugin-syntax.test.js && node tests/plugin-runtime.test.js"
   },
   "engines": {
     "node": ">=20"

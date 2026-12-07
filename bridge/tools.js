@@ -163,9 +163,9 @@ export const TOOLS = [
   },
   {
     name: 'figma_capture',
-    timeoutMs: 120_000,
+    timeoutMs: 60_000,
     description:
-      'See the design as pixels. Exports selected nodes, explicit node ids, or (for a page) up to three top-level frames as PNG/JPG and returns image content. Supports SVG for vector inspection. Use before and after visual changes.',
+      'See the design as pixels. Exports selected nodes, explicit node ids, or (for a page) up to three top-level frames as PNG/JPG and returns image content. Supports SVG for vector inspection. Use before and after visual changes. Large frames are downscaled by default.',
     inputSchema: object({
       nodeIds: {
         type: 'array',
@@ -175,8 +175,8 @@ export const TOOLS = [
       },
       scope: { type: 'string', enum: ['selection', 'page'], description: 'Target when nodeIds is empty. Default "selection".' },
       format: { type: 'string', enum: ['PNG', 'JPG', 'SVG'], description: 'Export format. Default PNG.' },
-      scale: { type: 'number', minimum: 0.1, maximum: 2, description: 'Scale for PNG/JPG. Default 1.' },
-      maxWidth: { type: 'integer', minimum: 200, maximum: 4096, description: 'Downscale wider nodes to this width. Default 1600.' },
+      scale: { type: 'number', minimum: 0.1, maximum: 2, description: 'Scale for PNG/JPG. Default 0.5 to keep exports fast.' },
+      maxWidth: { type: 'integer', minimum: 200, maximum: 4096, description: 'Downscale wider nodes to this width. Default 1200.' },
     }),
   },
   {

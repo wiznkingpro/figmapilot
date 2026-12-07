@@ -693,6 +693,16 @@ function bytesToText(bytes) {
   }
 }
 
+function withTimeout(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 async function captureTargets(args) {
   if (Array.isArray(args.nodeIds) && args.nodeIds.length) {
     const nodes = [];
@@ -717,8 +727,8 @@ async function toolCapture(args = {}) {
     throw new Error('Nothing to capture. Select a frame or pass nodeIds/scope="page".');
   }
   const format = args.format === 'JPG' ? 'JPG' : args.format === 'SVG' ? 'SVG' : 'PNG';
-  const scale = clamp(Number(args.scale || 1), 0.1, 2);
-  const maxWidth = clamp(Number(args.maxWidth || 1600), 200, 4096);
+  const scale = clamp(Number(args.scale || 0.5), 0.1, 2);
+  const maxWidth = clamp(Number(args.maxWidth || 1200), 200, 4096);
   const images = [];
   const svgs = [];
 
@@ -726,7 +736,11 @@ async function toolCapture(args = {}) {
     const box = boundsOf(node);
     if (!box.width || !box.height) continue;
     if (format === 'SVG') {
-      const bytes = await node.exportAsync({ format: 'SVG' });
+      const bytes = await withTimeout(
+        node.exportAsync({ format: 'SVG' }),
+        20_000,
+        `SVG export for "${nodeName(node)}" took too long. Capture a smaller node.`,
+      );
       svgs.push({ nodeId: node.id, name: nodeName(node), svg: bytesToText(bytes) });
       continue;
     }
@@ -734,12 +748,20 @@ async function toolCapture(args = {}) {
       box.width > maxWidth ? { type: 'WIDTH', value: maxWidth } : { type: 'SCALE', value: scale };
     let bytes;
     try {
-      bytes = await node.exportAsync({ format, constraint });
+      bytes = await withTimeout(
+        node.exportAsync({ format, constraint }),
+        20_000,
+        `Rendering "${nodeName(node)}" took too long. Select a smaller frame or lower the capture scale.`,
+      );
     } catch (error) {
       throw new Error(`Could not export "${nodeName(node)}": ${error.message}`);
     }
-    if (bytes.length > 7 * 1024 * 1024) {
-      bytes = await node.exportAsync({ format, constraint: { type: 'WIDTH', value: 1000 } });
+    if (bytes.length > 4 * 1024 * 1024) {
+      bytes = await withTimeout(
+        node.exportAsync({ format, constraint: { type: 'WIDTH', value: 800 } }),
+        20_000,
+        `Rendering "${nodeName(node)}" at a smaller size took too long.`,
+      );
     }
     const outputWidth = Math.min(box.width * (constraint.type === 'WIDTH' ? maxWidth / box.width : scale), maxWidth);
     const outputHeight = outputWidth * (box.height / box.width);

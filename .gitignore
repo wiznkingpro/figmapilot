@@ -2,3 +2,7 @@
 node_modules/
 *.log
 dsh-bundle/cordis.patch.yml
+
+.chrome-*
+ui-preview.png
+figma-*.png

@@ -240,3 +240,14 @@ figmapilot/
 ## Лицензия
 
 MIT. Название и иконка — оригинальные для этого проекта. Figma — товарный знак Figma, Inc.; проект не аффилирован с Figma.
+
+## Публикация
+
+Создать публичный репозиторий и отправить туда `main`:
+
+```powershell
+$env:GH_TOKEN = "github_pat_..."
+node scripts/publish-github.mjs figmapilot
+```
+
+Токен нужен с доступом к созданию репозитория и push. Скрипт не сохраняет его в `.git/config`.
