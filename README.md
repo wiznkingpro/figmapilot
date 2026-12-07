@@ -163,10 +163,13 @@ npm start          # мост в текущем терминале
 npm run status     # состояние моста и плагина
 npm run pair       # новый код пейринга
 npm run mcp        # stdio MCP-сервер (обычно запускает клиент)
+npm run build:ui   # собрать plugin/ui.html из читаемого ui.source.html
 npm test           # интеграционные тесты bridge + MCP
 node bin/figmapilot.js doctor
 node bin/figmapilot.js stop
 ```
+
+Figma ограничивает размер inline-UI примерно 32 КБ, поэтому `plugin/ui.html` собирается минифицированным из `plugin/ui.source.html`. Правьте исходник и запускайте `npm run build:ui`.
 
 Данные: `%LOCALAPPDATA%\FigmaPilot`
 Лог: `%LOCALAPPDATA%\FigmaPilot\bridge.log`
