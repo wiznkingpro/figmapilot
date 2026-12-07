@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "FigmaPilot — AI navigator for Figma",
+    "description": "Gives agents eyes and hands in Figma Desktop: read the scene, capture pixels, inspect design systems, and apply safe batched edits through a local MCP bridge.",
+    "detail": "docs/DETAIL.md"
+  }
+}

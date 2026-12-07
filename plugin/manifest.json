@@ -1,0 +1,13 @@
+{
+  "name": "FigmaPilot",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["http://localhost:3847"],
+    "devAllowedDomains": ["http://localhost:3847"],
+    "reasoning": "FigmaPilot connects to the local FigmaPilot bridge so an AI agent can inspect and edit this file. The bridge listens only on this computer."
+  }
+}

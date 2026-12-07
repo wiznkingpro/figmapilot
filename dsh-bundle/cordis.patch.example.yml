@@ -1,0 +1,11 @@
+- insert:
+    - id: figmapilot-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: figmapilot
+        transport: stdio
+        command: '__NODE__'
+        args:
+          - '__FIGMAPILOT_ROOT__/bridge/mcp-server.js'
+        cwd: '__FIGMAPILOT_ROOT__'
+        failOnStartupError: true

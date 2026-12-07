@@ -1,0 +1,4 @@
+.figmapilot/
+node_modules/
+*.log
+dsh-bundle/cordis.patch.yml

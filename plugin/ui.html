@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FigmaPilot</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0e14;
+    --panel: #111624;
+    --panel-2: #161d2d;
+    --line: #242c3e;
+    --line-soft: #1c2333;
+    --text: #edf1ff;
+    --muted: #8b98b0;
+    --muted-2: #68758d;
+    --accent: #a98bff;
+    --accent-2: #6d5cff;
+    --lime: #b6f36a;
+    --danger: #ff7b8a;
+    --shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(600px 260px at 90% -10%, rgba(109, 92, 255, 0.22), transparent 70%),
+      radial-gradient(400px 220px at -10% 110%, rgba(182, 243, 106, 0.08), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font: 13px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; }
+  .app { display: flex; flex-direction: column; height: 100%; }
+  .header {
+    display: flex; align-items: center; gap: 11px;
+    padding: 17px 18px 13px;
+  }
+  .mark {
+    width: 38px; height: 38px; flex: none; border-radius: 12px;
+    display: grid; place-items: center;
+    background: linear-gradient(145deg, #211a45, #12172a);
+    border: 1px solid #363060;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 30px rgba(109, 92, 255, 0.2);
+  }
+  .mark svg { width: 24px; height: 24px; display: block; }
+  .brand { min-width: 0; flex: 1; }
+  .brand h1 { margin: 0; font-size: 16px; letter-spacing: -0.02em; line-height: 1.1; }
+  .brand h1 span { color: var(--accent); }
+  .brand p { margin: 3px 0 0; font-size: 10.5px; color: var(--muted); letter-spacing: 0.02em; }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 5px 8px; background: rgba(17, 22, 36, 0.7);
+    white-space: nowrap;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #5b6579; }
+  .dot.on { background: var(--lime); box-shadow: 0 0 10px rgba(182, 243, 106, 0.75); }
+  .dot.warn { background: #ffc46b; box-shadow: 0 0 10px rgba(255, 196, 107, 0.55); }
+  .dot.off { background: #ff7b8a; }
+
+  main { flex: 1; min-height: 0; overflow: auto; padding: 4px 18px 12px; scrollbar-width: thin; scrollbar-color: #2a3346 transparent; }
+  main::-webkit-scrollbar { width: 6px; }
+  main::-webkit-scrollbar-thumb { background: #2a3346; border-radius: 999px; }
+  .hidden { display: none !important; }
+
+  .card {
+    border: 1px solid var(--line); border-radius: 16px;
+    background: linear-gradient(160deg, rgba(22, 29, 45, 0.96), rgba(13, 18, 30, 0.96));
+    box-shadow: var(--shadow);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .eyebrow { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted-2); font-weight: 650; }
+  .lead { margin: 7px 0 14px; color: var(--muted); font-size: 12px; }
+  .lead b { color: var(--text); font-weight: 600; }
+
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 10.5px; color: var(--muted); margin: 0 0 5px 2px; }
+  .input-wrap { position: relative; }
+  input[type="text"] {
+    width: 100%; height: 40px; border-radius: 11px;
+    border: 1px solid #2b3448; background: #0d121d;
+    color: var(--text); padding: 0 12px; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="text"]::placeholder { color: #566178; }
+  input[type="text"]:focus { border-color: #6d5cff; box-shadow: 0 0 0 3px rgba(109, 92, 255, 0.14); }
+  input.code { letter-spacing: 0.28em; font-feature-settings: "tnum"; }
+  .hint { margin: 8px 2px 0; color: var(--muted-2); font-size: 10.5px; line-height: 1.5; }
+  .hint code { color: #c6bfff; background: #1a1f30; border: 1px solid #2a3044; padding: 1px 5px; border-radius: 5px; }
+
+  .btn {
+    width: 100%; height: 40px; border: 0; border-radius: 11px; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; font-weight: 650; letter-spacing: 0.01em;
+    box-shadow: 0 8px 24px rgba(109, 92, 255, 0.25);
+    transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn.secondary {
+    background: #151c2b; color: var(--text); border: 1px solid #2a3448; box-shadow: none;
+  }
+  .btn.secondary:hover { background: #1a2335; }
+  .btn.small { height: 32px; font-size: 11.5px; border-radius: 9px; }
+  .btn-row { display: flex; gap: 8px; }
+
+  .error {
+    margin: 10px 0 0; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid rgba(255, 123, 138, 0.28);
+    background: rgba(255, 123, 138, 0.08);
+    color: #ffc1c8; font-size: 11px; line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .error.hidden { display: none; }
+  .error b { color: #ffd5da; }
+
+  .bridge-state {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin: 2px 0 12px; padding: 9px 11px;
+    border: 1px solid var(--line-soft); border-radius: 10px;
+    background: rgba(11, 14, 20, 0.45);
+    font-size: 10.5px; color: var(--muted);
+  }
+  .bridge-state .state { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
+  .bridge-state code { color: #9fa9bd; font-size: 10px; }
+
+  .connection-card { padding: 15px 16px; }
+  .status-line { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .status-line .pulse {
+    width: 10px; height: 10px; border-radius: 50%; flex: none;
+    background: var(--lime); box-shadow: 0 0 0 4px rgba(182, 243, 106, 0.1), 0 0 18px rgba(182, 243, 106, 0.55);
+  }
+  .status-line .pulse.warn { background: #ffc46b; box-shadow: 0 0 0 4px rgba(255, 196, 107, 0.1), 0 0 18px rgba(255, 196, 107, 0.4); }
+  .status-line .pulse.off { background: var(--danger); box-shadow: 0 0 0 4px rgba(255, 123, 138, 0.1); }
+  .status-text { min-width: 0; }
+  .status-text strong { display: block; font-size: 12.5px; font-weight: 650; }
+  .status-text span { display: block; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+  .status-meta { margin-left: auto; text-align: right; font-size: 10px; color: var(--muted-2); white-space: nowrap; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 12px 0 0; }
+  .stat { border: 1px solid var(--line-soft); background: #0d121d; border-radius: 10px; padding: 8px 9px; }
+  .stat b { display: block; font-size: 14px; line-height: 1.2; letter-spacing: -0.02em; }
+  .stat span { display: block; color: var(--muted-2); font-size: 9.5px; margin-top: 2px; }
+
+  .section-title { display: flex; align-items: center; justify-content: space-between; margin: 14px 2px 7px; }
+  .section-title h2 { margin: 0; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-2); font-weight: 650; }
+  .activity { display: flex; flex-direction: column; gap: 6px; }
+  .activity-row {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 9px; border-radius: 9px;
+    border: 1px solid var(--line-soft); background: rgba(13, 18, 29, 0.7);
+  }
+  .activity-row .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); flex: none; }
+  .activity-row.fail .badge-dot { background: var(--danger); }
+  .activity-row .what { min-width: 0; flex: 1; }
+  .activity-row .what b { display: block; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .activity-row .what span { display: block; color: var(--muted-2); font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .activity-row .when { color: var(--muted-2); font-size: 9.5px; flex: none; }
+  .empty-activity { color: var(--muted-2); font-size: 10.5px; padding: 7px 2px; }
+
+  .permission {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 12px; padding: 10px 11px;
+    border: 1px solid var(--line-soft); border-radius: 10px;
+    background: rgba(11, 14, 20, 0.42);
+  }
+  .permission .copy b { display: block; font-size: 11px; font-weight: 600; }
+  .permission .copy span { display: block; color: var(--muted-2); font-size: 9.5px; margin-top: 1px; }
+  .switch { position: relative; width: 34px; height: 20px; flex: none; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 2; }
+  .switch .track { position: absolute; inset: 0; background: #2a3346; border-radius: 999px; transition: background 0.2s; }
+  .switch .thumb { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #aab4c6; transition: transform 0.2s, background 0.2s; }
+  .switch input:checked + .track { background: rgba(182, 243, 106, 0.26); }
+  .switch input:checked + .track + .thumb { transform: translateX(14px); background: var(--lime); }
+
+  .footer {
+    padding: 9px 18px 14px; color: var(--muted-2); font-size: 9.5px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .footer span { display: inline-flex; align-items: center; gap: 5px; }
+  .footer .sep { width: 3px; height: 3px; border-radius: 50%; background: #3a4356; }
+  a { color: #b7a9ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .subtle-link { background: none; border: 0; color: var(--muted-2); font-size: 10px; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .subtle-link:hover { color: var(--text); }
+  .fade-in { animation: fade 0.22s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff; display: inline-block; animation: spin 0.7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 36 36" fill="none">
+        <path d="M8 27V13.5L18 7l10 6.5V27" stroke="#B6F36A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18 12.5v15" stroke="#8A78FF" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="m13 22 5 5.5 5-5.5" stroke="#B6F36A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="18" cy="19" r="2.2" fill="#EDF1FF"/>
+      </svg>
+    </div>
+    <div class="brand">
+      <h1>Figma<span>Pilot</span></h1>
+      <p>AI navigator · Figma Desktop</p>
+    </div>
+    <div class="header-badge" title="Состояние моста">
+      <span id="header-dot" class="dot"></span>
+      <span id="header-state">мост</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Setup view -->
+    <section id="setup-view" class="fade-in">
+      <div class="card connection-card">
+        <div class="eyebrow">Подключение к агенту</div>
+        <p class="lead">Дайте нейросети <b>глаза и руки</b> в этом файле. Плагин связывает Figma с локальным мостом, через который работает AI-агент.</p>
+
+        <div class="bridge-state">
+          <span class="state"><span id="bridge-dot" class="dot"></span><span id="bridge-state">Проверяю мост…</span></span>
+          <code>localhost:3847</code>
+        </div>
+
+        <div class="field">
+          <label for="pair-code">Код подключения <span style="color:#566178">(только при повторном пейринге)</span></label>
+          <div class="input-wrap">
+            <input id="pair-code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" />
+          </div>
+        </div>
+
+        <button id="connect-btn" class="btn" type="button">Подключить</button>
+        <div id="setup-error" class="error hidden" role="alert"></div>
+
+        <p class="hint">Первый запуск — код не нужен. Если мост уже спарен: <code>npm run pair</code> в папке FigmaPilot. Окно плагина нельзя закрывать, пока работает агент.</p>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Как это работает</div>
+        <p class="lead" style="margin-bottom:8px">1. Мост запускается на вашем компьютере.<br />2. Плагин подключается к нему.<br />3. AI-клиент вызывает инструменты через MCP.</p>
+        <p class="hint" style="margin:0">Никакие данные не уходят в облако FigmaPilot. Всё общение — localhost.</p>
+      </div>
+    </section>
+
+    <!-- Connected view -->
+    <section id="connected-view" class="hidden">
+      <div class="card connection-card">
+        <div class="status-line">
+          <span id="pulse" class="pulse"></span>
+          <div class="status-text">
+            <strong id="connect-title">Подключено</strong>
+            <span id="file-line">—</span>
+          </div>
+          <div class="status-meta" id="page-line">—</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="stat-commands">0</b><span>команд</span></div>
+          <div class="stat"><b id="stat-selection">0</b><span>выбрано</span></div>
+          <div class="stat"><b id="stat-errors">0</b><span>ошибок</span></div>
+        </div>
+
+        <div class="permission">
+          <div class="copy">
+            <b>Разрешить изменения</b>
+            <span>Выключите для режима только-чтение</span>
+          </div>
+          <label class="switch" title="Разрешить агенту менять файл">
+            <input id="allow-edits" type="checkbox" checked />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h2>Активность</h2>
+        <button id="refresh-btn" class="subtle-link" type="button">обновить</button>
+      </div>
+      <div id="activity" class="activity">
+        <div class="empty-activity">Пока тихо. Агент появится здесь, когда начнёт работу.</div>
+      </div>
+
+      <div class="btn-row" style="margin-top:12px">
+        <button id="disconnect-btn" class="btn secondary small" type="button">Отключить</button>
+        <button id="reset-btn" class="btn secondary small" type="button">Сбросить пейринг</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span><span class="dot on" style="width:5px;height:5px"></span> localhost only</span>
+    <span>FigmaPilot 1.0 <span class="sep"></span> MCP ready</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const DEFAULT_URL = 'http://localhost:3847';
+  const TOKEN_KEY = 'figmapilot.token';
+  const URL_KEY = 'figmapilot.url';
+  const EDITS_KEY = 'figmapilot.allowEdits';
+
+  const storage = {
+    get(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, value); } catch { /* Figma may disable storage in some contexts. */ }
+    },
+    remove(key) {
+      try { localStorage.removeItem(key); } catch { /* Ignore. */ }
+    },
+  };
+
+  const state = {
+    url: storage.get(URL_KEY) || DEFAULT_URL,
+    token: storage.get(TOKEN_KEY) || '',
+    connected: false,
+    connecting: false,
+    polling: false,
+    pollAbort: null,
+    healthTimer: null,
+    heartbeatTimer: null,
+    allowEdits: storage.get(EDITS_KEY) !== '0',
+    commands: 0,
+    errors: 0,
+    selection: 0,
+    activity: [],
+    seq: 0,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    setup: $('setup-view'),
+    connected: $('connected-view'),
+    pairCode: $('pair-code'),
+    connectBtn: $('connect-btn'),
+    setupError: $('setup-error'),
+    headerDot: $('header-dot'),
+    headerState: $('header-state'),
+    bridgeDot: $('bridge-dot'),
+    bridgeState: $('bridge-state'),
+    pulse: $('pulse'),
+    connectTitle: $('connect-title'),
+    fileLine: $('file-line'),
+    pageLine: $('page-line'),
+    statCommands: $('stat-commands'),
+    statSelection: $('stat-selection'),
+    statErrors: $('stat-errors'),
+    allowEdits: $('allow-edits'),
+    activity: $('activity'),
+    refreshBtn: $('refresh-btn'),
+    disconnectBtn: $('disconnect-btn'),
+    resetBtn: $('reset-btn'),
+  };
+
+  const mainPending = new Map();
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+  function setError(message) {
+    if (!message) {
+      els.setupError.classList.add('hidden');
+      els.setupError.textContent = '';
+      return;
+    }
+    els.setupError.textContent = message;
+    els.setupError.classList.remove('hidden');
+  }
+
+  function explain(error) {
+    if (!error) return 'Неизвестная ошибка.';
+    if (error.code === 'pair_code_required') return 'Мост уже спарен. Введите код из терминала: npm run pair';
+    if (error.code === 'pair_code_invalid') return 'Код неверный или устарел. Получите новый: npm run pair';
+    if (error.code === 'unauthorized') return 'Сессия устарела. Введите новый код подключения.';
+    if (error.code === 'too_many_attempts') return 'Слишком много попыток. Подождите минуту.';
+    if (error.name === 'TypeError' || /fetch|network|Failed/i.test(error.message || '')) {
+      return 'Не могу связаться с мостом. Запустите его командой npm start в папке FigmaPilot (или перезапустите AI-клиент).';
+    }
+    return error.message || String(error);
+  }
+
+  function headers(withBody) {
+    const result = {};
+    if (state.token) result.Authorization = 'Bearer ' + state.token;
+    if (withBody) result['Content-Type'] = 'application/json';
+    return result;
+  }
+
+  async function api(path, { method = 'GET', body, timeout = 12000 } = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      const response = await fetch(state.url.replace(/\/$/, '') + path, {
+        method,
+        headers: headers(body !== undefined),
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        signal: controller.signal,
+      });
+      let data = null;
+      try { data = await response.json(); } catch { data = null; }
+      if (!response.ok || !data || data.ok === false) {
+        const info = data && data.error ? data.error : {};
+        const error = new Error(info.message || 'HTTP ' + response.status);
+        error.code = info.code || 'http_' + response.status;
+        error.status = response.status;
+        throw error;
+      }
+      return data;
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        const timeoutError = new Error('Мост не ответил вовремя.');
+        timeoutError.code = 'timeout';
+        throw timeoutError;
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function health() {
+    try {
+      const response = await fetch(state.url.replace(/\/$/, '') + '/health', { cache: 'no-store' });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch {
+      return null;
+    }
+  }
+
+  function setBridgeIndicator(online, paired) {
+    els.bridgeDot.className = 'dot ' + (online ? 'on' : 'off');
+    els.bridgeState.textContent = online ? (paired ? 'Мост онлайн · спарен' : 'Мост онлайн · первый запуск') : 'Мост не найден';
+    els.headerDot.className = 'dot ' + (online ? 'on' : 'off');
+    els.headerState.textContent = online ? 'онлайн' : 'офлайн';
+  }
+
+  function setConnectedIndicator(mode) {
+    // mode: online | reconnecting | offline
+    if (mode === 'online') {
+      els.pulse.className = 'pulse';
+      els.connectTitle.textContent = 'Подключено';
+      els.headerDot.className = 'dot on';
+      els.headerState.textContent = 'онлайн';
+    } else if (mode === 'reconnecting') {
+      els.pulse.className = 'pulse warn';
+      els.connectTitle.textContent = 'Переподключение…';
+      els.headerDot.className = 'dot warn';
+      els.headerState.textContent = 'связь';
+    } else {
+      els.pulse.className = 'pulse off';
+      els.connectTitle.textContent = 'Мост недоступен';
+      els.headerDot.className = 'dot off';
+      els.headerState.textContent = 'офлайн';
+    }
+  }
+
+  function requestMain(type, payload = {}, timeoutMs = 5000) {
+    const id = 'ui_' + (++state.seq);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        mainPending.delete(id);
+        reject(new Error('Figma не ответила вовремя. Возможно, документ занят.'));
+      }, timeoutMs);
+      mainPending.set(id, { resolve, reject, timer });
+      parent.postMessage({ pluginMessage: { type, id, ...payload } }, '*');
+    });
+  }
+
+  window.onmessage = (event) => {
+    const message = event.data && event.data.pluginMessage;
+    if (!message) return;
+    if (message.type === 'result' || message.type === 'hello') {
+      const pending = mainPending.get(message.id);
+      if (!pending) return;
+      mainPending.delete(message.id);
+      clearTimeout(pending.timer);
+      if (message.ok) pending.resolve(message.result !== undefined ? message.result : message.data);
+      else {
+        const error = new Error(message.error && message.error.message ? message.error.message : 'Ошибка Figma');
+        error.code = 'figma_error';
+        error.figma = message.error;
+        pending.reject(error);
+      }
+      return;
+    }
+    if (message.type === 'selection' && Array.isArray(message.selection)) {
+      state.selection = message.selection.length;
+      els.statSelection.textContent = String(state.selection);
+      return;
+    }
+    if (message.type === 'page') {
+      els.pageLine.textContent = message.pageName || '—';
+    }
+  };
+
+  function renderActivity() {
+    if (!state.activity.length) {
+      els.activity.innerHTML = '<div class="empty-activity">Пока тихо. Агент появится здесь, когда начнёт работу.</div>';
+      return;
+    }
+    els.activity.innerHTML = state.activity.slice(0, 6).map((item) => `
+      <div class="activity-row ${item.ok ? '' : 'fail'}">
+        <span class="badge-dot"></span>
+        <div class="what">
+          <b>${escapeHtml(item.label)}</b>
+          <span>${escapeHtml(item.detail || (item.ok ? 'готово' : 'ошибка'))}</span>
+        </div>
+        <span class="when">${escapeHtml(item.time)}</span>
+      </div>
+    `).join('');
+  }
+
+  const TOOL_LABELS = {
+    status: 'Проверка файла',
+    scan: 'Обзор сцены',
+    find: 'Поиск слоёв',
+    inspect: 'Инспекция узлов',
+    capture: 'Снимок дизайна',
+    select: 'Выделение',
+    apply: 'Правка дизайна',
+    checkpoint: 'Чекпоинт',
+    restore: 'Откат к чекпоинту',
+    list_checkpoints: 'Список чекпоинтов',
+    pages: 'Страницы',
+    library: 'Библиотека стилей',
+    notify: 'Уведомление',
+  };
+
+  function addActivity(tool, ok, durationMs, detail) {
+    state.commands += 1;
+    if (!ok) state.errors += 1;
+    state.activity.unshift({
+      label: TOOL_LABELS[tool] || tool,
+      detail: detail || (ok ? 'готово за ' + (durationMs / 1000).toFixed(1) + ' с' : 'ошибка'),
+      ok,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    });
+    els.statCommands.textContent = String(state.commands);
+    els.statErrors.textContent = String(state.errors);
+    renderActivity();
+  }
+
+  async function postResult(commandId, ok, result, error) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        await api('/result', {
+          method: 'POST',
+          body: { id: commandId, ok, result, error },
+          timeout: 8000,
+        });
+        return true;
+      } catch {
+        await sleep(300 * (attempt + 1));
+      }
+    }
+    return false;
+  }
+
+  async function handleCommand(command) {
+    const rawTool = String(command.tool || '');
+    const tool = rawTool.replace(/^figma_/, '');
+    const started = Date.now();
+    if (!state.allowEdits && (tool === 'apply' || tool === 'restore')) {
+      await postResult(command.id, false, null, {
+        code: 'read_only',
+        message: 'Изменения выключены в FigmaPilot. Включите «Разрешить изменения», чтобы агент мог править файл.',
+      });
+      addActivity(tool, false, Date.now() - started, 'заблокировано режимом чтения');
+      return;
+    }
+    try {
+      const result = await requestMain('exec', { tool, args: command.args || {} }, 140000);
+      await postResult(command.id, true, result, undefined);
+      addActivity(tool, true, Date.now() - started);
+    } catch (error) {
+      await postResult(command.id, false, null, {
+        code: error.code || 'figma_error',
+        message: error.message,
+      });
+      addActivity(tool, false, Date.now() - started, error.message);
+    }
+  }
+
+  async function pollLoop() {
+    if (state.polling) return;
+    state.polling = true;
+    while (state.connected) {
+      const controller = new AbortController();
+      state.pollAbort = controller;
+      try {
+        const response = await fetch(state.url.replace(/\/$/, '') + '/poll?wait=20000', {
+          headers: headers(false),
+          signal: controller.signal,
+        });
+        if (response.status === 401) {
+          authLost();
+          return;
+        }
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        if (data.commands && data.commands.length) {
+          for (const command of data.commands) await handleCommand(command);
+        }
+        setConnectedIndicator('online');
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setConnectedIndicator('reconnecting');
+        await sleep(1400);
+      }
+    }
+    state.polling = false;
+  }
+
+  function startHeartbeat() {
+    clearInterval(state.heartbeatTimer);
+    state.heartbeatTimer = setInterval(async () => {
+      if (!state.connected) return;
+      try {
+        const meta = await requestMain('hello', {}, 5000);
+        await api('/hello', { method: 'POST', body: meta, timeout: 5000 });
+        updateMeta(meta);
+      } catch {
+        // Polling will surface connection problems.
+      }
+    }, 20000);
+  }
+
+  function updateMeta(meta) {
+    if (!meta) return;
+    els.fileLine.textContent = meta.fileName || 'Без имени';
+    els.pageLine.textContent = meta.pageName || '—';
+    if (Array.isArray(meta.selection)) {
+      state.selection = meta.selection.length;
+      els.statSelection.textContent = String(state.selection);
+    }
+  }
+
+  function showConnected(meta) {
+    state.connected = true;
+    els.setup.classList.add('hidden');
+    els.connected.classList.remove('hidden');
+    els.connected.classList.add('fade-in');
+    updateMeta(meta);
+    setConnectedIndicator('online');
+    els.headerState.textContent = 'онлайн';
+    setError('');
+    state.polling = false;
+    pollLoop();
+    startHeartbeat();
+  }
+
+  function showSetup() {
+    state.connected = false;
+    clearInterval(state.heartbeatTimer);
+    if (state.pollAbort) state.pollAbort.abort();
+    els.connected.classList.add('hidden');
+    els.setup.classList.remove('hidden');
+    els.setup.classList.add('fade-in');
+    els.headerDot.className = 'dot';
+    els.headerState.textContent = 'мост';
+    setConnectedIndicator('offline');
+  }
+
+  function authLost() {
+    state.connected = false;
+    state.token = '';
+    storage.remove(TOKEN_KEY);
+    if (state.pollAbort) state.pollAbort.abort();
+    showSetup();
+    setError('Сессия устарела. Введите новый код подключения (npm run pair).');
+  }
+
+  async function connect(options = {}) {
+    if (state.connecting) return;
+    state.connecting = true;
+    setError('');
+    els.connectBtn.disabled = true;
+    els.connectBtn.innerHTML = '<span class="spinner"></span>Подключаюсь…';
+    try {
+      const h = await health();
+      if (!h) {
+        throw new Error('Мост не запущен. В терминале выполните npm start в папке FigmaPilot. AI-клиент обычно запускает его сам.');
+      }
+      setBridgeIndicator(true, h.paired);
+
+      if (state.token) {
+        try {
+          await api('/status', { timeout: 4000 });
+        } catch (error) {
+          if (error.status === 401 || error.code === 'unauthorized') {
+            state.token = '';
+            storage.remove(TOKEN_KEY);
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      if (!state.token) {
+        const code = (els.pairCode.value || '').replace(/\D/g, '');
+        const data = await api('/pair', { method: 'POST', body: { code }, timeout: 8000 });
+        state.token = data.token;
+        storage.set(TOKEN_KEY, state.token);
+      }
+
+      const meta = await requestMain('hello', {}, 7000);
+      await api('/hello', { method: 'POST', body: meta, timeout: 6000 });
+      showConnected(meta);
+    } catch (error) {
+      if (error.code === 'pair_code_required' || error.code === 'pair_code_invalid') {
+        els.pairCode.focus();
+      }
+      setError(explain(error));
+    } finally {
+      state.connecting = false;
+      els.connectBtn.disabled = false;
+      els.connectBtn.textContent = 'Подключить';
+    }
+  }
+
+  async function refresh() {
+    if (!state.connected) return;
+    try {
+      const meta = await requestMain('hello', {}, 5000);
+      updateMeta(meta);
+      await api('/hello', { method: 'POST', body: meta, timeout: 5000 });
+      setConnectedIndicator('online');
+    } catch (error) {
+      setConnectedIndicator('reconnecting');
+    }
+  }
+
+  function disconnect() {
+    state.connected = false;
+    clearInterval(state.heartbeatTimer);
+    if (state.pollAbort) state.pollAbort.abort();
+    showSetup();
+    setError('');
+    els.bridgeState.textContent = 'Отключено · токен сохранён';
+  }
+
+  function resetPairing() {
+    state.token = '';
+    storage.remove(TOKEN_KEY);
+    state.connected = false;
+    if (state.pollAbort) state.pollAbort.abort();
+    showSetup();
+    setError('Пейринг сброшен. Подключитесь заново: на первом запуске код не нужен.');
+  }
+
+  async function checkHealth() {
+    if (state.connected) return;
+    const h = await health();
+    if (h) setBridgeIndicator(true, h.paired);
+    else setBridgeIndicator(false, false);
+  }
+
+  els.connectBtn.addEventListener('click', () => connect());
+  els.pairCode.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') connect();
+  });
+  els.refreshBtn.addEventListener('click', refresh);
+  els.disconnectBtn.addEventListener('click', disconnect);
+  els.resetBtn.addEventListener('click', resetPairing);
+  els.allowEdits.addEventListener('change', () => {
+    state.allowEdits = els.allowEdits.checked;
+    storage.set(EDITS_KEY, state.allowEdits ? '1' : '0');
+  });
+
+  els.allowEdits.checked = state.allowEdits;
+  state.healthTimer = setInterval(checkHealth, 4000);
+  checkHealth();
+
+  if (state.token) {
+    setTimeout(() => connect(), 350);
+  }
+})();
+</script>
+</body>
+</html>

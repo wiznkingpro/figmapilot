@@ -1,0 +1,21 @@
+{
+  "name": "figmapilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FigmaPilot — an AI navigator for Figma Desktop. Local bridge, Figma plugin, and MCP server.",
+  "type": "module",
+  "bin": {
+    "figmapilot": "./bin/figmapilot.js"
+  },
+  "scripts": {
+    "start": "node bridge/server.js",
+    "mcp": "node bridge/mcp-server.js",
+    "status": "node bin/figmapilot.js status",
+    "pair": "node bin/figmapilot.js pair",
+    "test": "node tests/bridge.test.js && node tests/mcp.test.js && node tests/plugin-syntax.test.js && node tests/plugin-runtime.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
